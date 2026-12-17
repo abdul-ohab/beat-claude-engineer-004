@@ -4,20 +4,38 @@
 
 ```mermaid
 flowchart LR
-    SDK["JavaScript SDK<br/>(unchanged)"] -->|same hostname| ALB["ALB"]
-    ALB --> COL["Collector<br/>ECS Fargate<br/>stamps received_at"]
-    COL -->|"phase 0-2: copy"| OLD["Old pipeline<br/>(kept running)"]
-    COL -->|"ack only after write"| KDS[("Kinesis Data Streams<br/>key: tenant + visitor<br/>7-day replay")]
-    KDS --> GATE["Ingest gate<br/>ECS Fargate (ingest.py)<br/>validate, dedupe, redact, flag"]
-    GATE -->|accepted| CH[("ClickHouse Cloud on AWS<br/>real-time dashboards")]
-    GATE -->|accepted| VK[("Valkey<br/>per-visitor counters<br/>for personalization")]
-    GATE -->|all raw + accepted| S3[("S3 Parquet<br/>tenant/date<br/>source of truth")]
-    GATE -->|quarantined| Q[("S3 quarantine<br/>+ alarm")]
-    GATE -->|privacy requests| PQ["SQS privacy queue<br/>-> verified deletion job"]
-    S3 --> WH["Customer warehouses<br/>Snowflake / BigQuery"]
-    CH --> DASH["Dashboards"]
-    VK --> PERS["Personalization API"]
+    SDK[JavaScript SDK - unchanged] -->|same hostname| ALB[Load balancer]
+    ALB --> COL[Collector on Fargate - stamps received_at]
+    COL -->|copy during migration| OLD[Old pipeline - kept running]
+    COL -->|ack only after write| KDS[(Kinesis - 7 day replay)]
+    KDS --> GATE[Ingest gate - ingest.py]
+    GATE -->|accepted| CH[(ClickHouse - dashboards)]
+    GATE -->|accepted| VK[(Valkey - visitor counters)]
+    GATE -->|raw and accepted| S3[(S3 Parquet - source of truth)]
+    GATE -->|quarantined| Q[(S3 quarantine and alarm)]
+    GATE -->|privacy requests| PQ[SQS privacy queue - human approved deletion]
+    S3 --> WH[Snowflake and BigQuery exports]
+    CH --> DASH[Dashboards]
+    VK --> PERS[Personalization API]
 ```
+
+Plain-text version (in case the diagram above does not display):
+
+```
+SDK (unchanged) -> Load balancer -> Collector --(copy during migration)--> Old pipeline
+                                       |
+                                       v  (ack only after write)
+                               Kinesis (7-day replay)
+                                       |
+                                       v
+                               Ingest gate (ingest.py)
+          +-------------+-------------+--------------+------------------+
+          v             v             v              v                  v
+     ClickHouse      Valkey       S3 Parquet     S3 quarantine     SQS privacy queue
+     dashboards   visitor counts  -> Snowflake    + alarm          -> human-approved
+                  -> personalize     / BigQuery                       deletion
+```
+
 
 ## Component choices (and what I rejected)
 
