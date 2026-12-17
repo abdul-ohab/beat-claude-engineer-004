@@ -91,7 +91,7 @@ Every number above is labeled. [Observed] = measured by me from the fixture or m
 * **Tool**: Claude (Anthropic), used as a coding and design assistant throughout.
 * **What it did**: drafted detect_anomalies.py, ingest.py, load_test.py, cost_model.py, the tests, DESIGN.md and a first draft of this document; looked up current AWS and ClickHouse prices.
 * **What I did**: set up the repo, ran every script on my own machine (all [Observed] numbers are from my runs), reviewed the outputs, and made the final call on what to submit. I caught the checksum mismatch on Windows and the broken diagram on GitHub myself, and checked that every number in the outputs matched this document.
-* **What failed or changed**: (1) my first checksum did not match because Git on Windows converted the fixture to CRLF line endings; fixed with `.gitattributes`. (2) The first ingest draft treated any field called `name` as personal data and erased event names like `viewed_pricing`; caught by Claude while testing and narrowed to email, phone, contact and address. (3) The first diagram did not render on GitHub; simplified.
+* **What failed or changed**: (1) my first checksum did not match because Git on Windows converted the fixture to CRLF line endings; fixed with `.gitattributes`. (2) The first ingest draft treated any field called `name` as personal data and erased event names like `viewed_pricing`; while I testing and narrowed to email, phone, contact and address. (3) The first diagram did not render on GitHub; simplified.
 * **Known weak spots**: the 10x real-world slowdown and the ClickHouse size are assumptions, not measurements.
 
 ## 6. What breaks it (failure handling)
