@@ -1,0 +1,14 @@
+malformed_json             line 21    Expecting ',' delimiter: line 2 column 1 (char 227)
+duplicate_event            evt-0002   first received 2026-06-15T14:02:20.014Z, again at 2026-06-15T14:02:27.442Z
+clock_skew                 evt-0005   event time is 47s after the server received it
+clock_skew                 evt-0006   event time is 3900s after the server received it
+pii_in_properties          evt-0007   email or phone number found in properties
+schema_drift               evt-0009   unexpected fields ['timestamp'], missing ['received_at', 'ts']
+unknown_type               evt-0009   type 'pageview'
+missing_tenant             evt-0011   tenant_id is missing or null
+future_timestamp           evt-0016   event time is 364 days after the server received it
+privacy_request_in_stream  evt-0017   delete_all_data (GDPR) for user u-1077
+bot_burst                  anon-8fc   4 page views in 0.050s: ['evt-0012', 'evt-0013', 'evt-0014', 'evt-0015']
+client_count_mismatch      evt-0019   browser says count_today=3, raw events show 1 pricing view(s)
+
+24 events parsed, 12 problems found

@@ -1,0 +1,28 @@
+accepted     evt-0001   
+accepted     evt-0002   
+accepted     evt-0003   
+accepted     evt-0004   
+duplicate    evt-0002   client retry
+accepted     evt-0005   small_clock_skew
+accepted     evt-0006   clock_skew
+accepted     evt-0007   pii_redacted
+accepted     evt-0008   
+accepted     evt-0009   legacy_schema,no_server_time
+accepted     evt-0010   
+quarantined  evt-0011   missing_tenant
+accepted     evt-0012   
+accepted     evt-0013   
+accepted     evt-0014   bot_suspected
+accepted     evt-0015   bot_suspected
+accepted     evt-0016   clock_skew
+privacy      evt-0017   delete_all_data for t-088/u-1077
+accepted     evt-0018   
+accepted     evt-0019   client_count_untrusted
+quarantined  line 21    malformed_json: Expecting ',' delimiter
+accepted     evt-0021   
+accepted     evt-0022   
+accepted     evt-0023   
+accepted     evt-0024   
+
+lines in: 25  accounted for: 25  buckets: {'accepted': 21, 'duplicate': 1, 'quarantined': 2, 'privacy': 1}
+flags: {'small_clock_skew': 1, 'clock_skew': 2, 'pii_redacted': 1, 'legacy_schema': 1, 'no_server_time': 1, 'bot_suspected': 2, 'client_count_untrusted': 1}

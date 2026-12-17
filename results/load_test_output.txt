@@ -1,0 +1,4 @@
+machine: Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.14.10
+lines: 206005  time: 1.26s  throughput: 163,912 events/s (1 process)
+buckets: {'accepted': 198684, 'duplicate': 5993, 'quarantined': 1328}
+accounting: 206005 of 206005 lines accounted for -> OK

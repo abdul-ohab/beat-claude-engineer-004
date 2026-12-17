@@ -1,0 +1,29 @@
+SIZING
+  average load               579 events/s   [Estimated from Brief]
+  busiest hour             1,736 events/s   [Estimated, x3 Assumed]
+  design target           26,042 events/s   [Estimated: peak x10 spike x1.5 headroom]
+  avg event size             230 bytes      [Observed, fixture]
+  raw data per day          11.5 GB         [Estimated]
+  Kinesis shards              27            [Estimated]
+  consumer vCPUs               4            [Estimated from Observed load test]
+
+MONTHLY COST (us-east-1)
+  Collector (Fargate) + ALB          $      244
+  Kinesis Data Streams               $      711
+  Stream processors (Fargate)        $      144
+  ClickHouse Cloud (dashboards)      $    1,757
+  Valkey (personalization state)     $      205
+  S3 raw archive (1 yr)              $       12
+  Observability                      $    1,000
+  Network                            $      500
+  TOTAL                              $    4,573   [Estimated]
+  Budget ceiling                     $   50,000   [Brief]
+  Share of budget used                      9%
+  Even at 3x my estimate             $   13,719
+
+SOURCES (checked 2026-12-17)
+  https://aws.amazon.com/kinesis/data-streams/pricing/
+  https://aws.amazon.com/fargate/pricing/
+  https://clickhouse.com/pricing
+  https://aws.amazon.com/elasticache/pricing/
+  https://aws.amazon.com/s3/pricing/
