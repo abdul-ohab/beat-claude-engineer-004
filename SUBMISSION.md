@@ -1,11 +1,11 @@
 # Engineer 004: Real-Time Analytics Pipeline
 
-**Brief version: 2026-07** · Fixture `event_sample.jsonl`, SHA-256 `1aeb24b415009e89fcf8acb5a178410faf216dc17b16920d9849ecc8bbb24235` · Repo: https://github.com/abdul-ohab/beat-claude-engineer-004
+**Brief version: 2026-07** · Fixture `data/event_sample.jsonl`, SHA-256 [Observed] `1aeb24b415009e89fcf8acb5a178410faf216dc17b16920d9849ecc8bbb24235` · Repo: https://github.com/abdul-ohab/beat-claude-engineer-004
 
 ## 1. Written answer
 
 ### The decision in one paragraph
-The real constraint is not money, it is people. My cost model puts the full system at about $4,600/month [Estimated, cost_model.py], 9% [Estimated] of the $50K ceiling [Assumed, from brief], and still only $13,700 [Estimated] if I am wrong by 3x. Two dedicated engineers [Assumed, from brief] for 6 months [Assumed, from brief] is the scarce budget. So I choose managed services over cheaper self-run ones, keep one processing component we own (the ingest gate), and spend the saved effort on the migration, which is where the real risk is.
+The real constraint is not money, it is people. My cost model puts the full system at about $4,600/month [Estimated] (cost_model.py), 9% [Estimated] of the $50K ceiling [Assumed] (from brief), and still only $13,700 [Estimated] if I am wrong by 3x. Two dedicated engineers [Assumed] (from brief) for 6 months [Assumed] (from brief) is the scarce budget. So I choose managed services over cheaper self-run ones, keep one processing component we own (the ingest gate), and spend the saved effort on the migration, which is where the real risk is.
 
 ### Architecture (diagram: DESIGN.md)
 SDK (unchanged) → load balancer → **collector** on ECS Fargate → **Kinesis Data Streams** (7-day replay) → **ingest gate** (ingest.py) → three sinks: **ClickHouse Cloud on AWS** for dashboards, **Valkey** for per-visitor personalization counters, **S3 Parquet** as source of truth and warehouse export. Side outputs: S3 quarantine and an SQS privacy queue.
@@ -20,16 +20,16 @@ SDK (unchanged) → load balancer → **collector** on ECS Fargate → **Kinesis
 | Export | S3 Parquet by tenant/date → Snowflake / BigQuery | Exporting from ClickHouse: couples customer exports to dashboard load |
 
 ### Event structure and identity
-Each accepted event: `tenant_id, event_id, anonymous_id, user_id, type, client_ts, event_time, properties, flags[]`. `event_time` is the server's `received_at`, because client clocks in the fixture are off by 47 s, 65 min and a year (evt-0005, evt-0006, evt-0016) [Observed, results/detect_output.txt].
-An `identify` event writes `(tenant, anonymous_id → user_id)` to an identity table. In the fixture anon-9f2 becomes u-5511 at evt-0003, so evt-0001 and evt-0002 belong to that user [Observed]. Stitching happens at query time, not by rewriting history, which also makes deletion simpler.
+Each accepted event: `tenant_id, event_id, anonymous_id, user_id, type, client_ts, event_time, properties, flags[]`. `event_time` is the server's `received_at`, because client clocks in the fixture are off by 47 s, 65 min and a year (evt-0005, evt-0006, evt-0016) [Observed] (results/detect_output.txt).
+An `identify` event writes `(tenant, anonymous_id → user_id)` to an identity table. In the fixture anon-9f2 becomes u-5511 at evt-0003, so evt-0001 and evt-0002 belong to that user [Observed] (data/event_sample.jsonl). Stitching happens at query time, not by rewriting history, which also makes deletion simpler.
 
 ### Scale and zero loss
-50M events/day is 579/s on average [Estimated from brief]. I assume the busiest hour is 3x average [Assumed], apply the 10x spike [Assumed, from brief] on top and add 50% headroom [Assumed]: a design target of 26,042 events/s [Estimated], or 27 Kinesis shards [Estimated] at 1,000 records/s per shard [Benchmarked, AWS Kinesis pricing page]. One ingest process handled 153,765 events/s on my laptop with no network [Observed, results/load_test_output.txt]; I assume real-world overhead costs 10x [Assumed], which still means 4 vCPUs [Estimated] cover the spike.
+50M events/day is 579/s on average [Estimated] (from brief). I assume the busiest hour is 3x average [Assumed], apply the 10x spike [Assumed] (from brief) on top and add 50% headroom [Assumed]: a design target of 26,042 events/s [Estimated], or 27 Kinesis shards [Estimated] at 1,000 records/s per shard [Benchmarked] (AWS Kinesis pricing page). One ingest process handled 153,765 events/s on my laptop with no network [Observed] (results/load_test_output.txt); I assume real-world overhead costs 10x [Assumed], which still means 4 vCPUs [Estimated] cover the spike.
 
-How "zero loss" is made true, not assumed:
+How "zero loss" is made true, not assumed (ingest.py):
 * The collector answers the SDK only after Kinesis confirms the write; if Kinesis throttles, it buffers to local disk and retries.
-* Every event lands in exactly one bucket: accepted, duplicate, quarantined or privacy. `received = sum of buckets` is checked per tenant per minute and alarmed. On the fixture: 25 in, 25 accounted for; on the load test: 206,005 in, 206,005 accounted for [Observed, results/ingest_output.txt and results/load_test_output.txt].
-* Under overload, dashboard freshness degrades first; ingestion never does. Kinesis keeps 7 days [Benchmarked, AWS], so a consumer bug is fixed by replay, not by data loss.
+* Every event lands in exactly one bucket: accepted, duplicate, quarantined or privacy. `received = sum of buckets` is checked per tenant per minute and alarmed. On the fixture: 25 in, 25 accounted for; on the load test: 206,005 in, 206,005 accounted for [Observed] (results/ingest_output.txt and results/load_test_output.txt).
+* Under overload, dashboard freshness degrades first; ingestion never does. Kinesis keeps 7 days [Benchmarked] (AWS), so a consumer bug is fixed by replay, not by data loss.
 
 ### Migration and rollback
 1. **Shadow, weeks 1-6** [Assumed]: the new collector takes the existing hostname and copies every event to the old pipeline. Customers see nothing change.
@@ -38,6 +38,8 @@ How "zero loss" is made true, not assumed:
 4. **Rollback**: flip the flag. The old pipeline keeps receiving copies for 30 days after 100% [Assumed]. Automatic trigger: count difference over 1% for an hour, or p95 event-to-dashboard over 5 s for 15 minutes [Assumed].
 
 ### How the pipeline handles what is actually in the sample
+Reproduce with `python detect_anomalies.py` and `python ingest.py` on data/event_sample.jsonl.
+
 | Anomaly class | Events | Handling |
 |---|---|---|
 | Malformed JSON | line 21 (evt-0020) | Quarantine and count; never crash, never drop silently |
@@ -59,7 +61,7 @@ How "zero loss" is made true, not assumed:
 What I refuse to conclude: 25 lines [Observed] cannot tell me real rates (for example, that 4% of traffic is bots). Thresholds above are starting points to tune on real traffic.
 
 ### Trade-offs and risks
-* **Optimizing for**: no lost events, a safe migration, and a system 2 people can run. **Sacrificing**: lowest possible cost, exactly-once end to end (I use at-least-once plus dedupe), and real-time bot detection on the first hits (my gate flags evt-0014 and evt-0015 but not evt-0012 and evt-0013, because a stream cannot know until more hits arrive [Observed, results/ingest_output.txt]).
+* **Optimizing for**: no lost events, a safe migration, and a system 2 people [Assumed] (from brief) can run. **Sacrificing**: lowest possible cost, exactly-once end to end (I use at-least-once plus dedupe), and real-time bot detection on the first hits (my gate flags evt-0014 and evt-0015 but not evt-0012 and evt-0013, because a stream cannot know until more hits arrive [Observed] (results/ingest_output.txt)).
 * **What could go wrong**: ClickHouse Cloud is a third party running on AWS; if "must run on AWS" means AWS-native only, the fallback is self-hosted ClickHouse on EC2 (more ops). A hot tenant can overload one shard; mitigation is to partition by tenant plus visitor. The dedupe window misses retries older than 24 h.
 * **With more time or money**: Managed Flink for richer real-time segments, a tested disaster-recovery region, and per-tenant cost dashboards.
 
@@ -74,11 +76,11 @@ GitHub repo https://github.com/abdul-ohab/beat-claude-engineer-004:
 ## 3. Evidence log
 | Claim | Evidence | Tier |
 |---|---|---|
-| All 12 fixture anomalies found by id | detect_anomalies.py, results/detect_output.txt, tests/ | Tier 3 |
-| Ingest gate loses nothing on fixture and 206,005 events | ingest.py, load_test.py, results/ | Tier 3 |
-| One process handles 153,765 events/s locally | results/load_test_output.txt | Tier 3 |
-| System costs about $4,600/month | cost_model.py, public price pages | Tier 2 |
-| Architecture meets the 5 s target in production | Design reasoning only, not built | Tier 0 |
+| All 12 [Observed] fixture anomalies found by id | detect_anomalies.py, results/detect_output.txt, tests/ | Tier 3 |
+| Ingest gate loses nothing on fixture and 206,005 [Observed] events | ingest.py, load_test.py, results/ | Tier 3 |
+| One process handles 153,765 [Observed] events/s locally | results/load_test_output.txt | Tier 3 |
+| System costs about $4,600/month [Estimated] | cost_model.py, public price pages | Tier 2 |
+| Architecture meets the 5 s [Assumed] target in production | Design reasoning only, not built | Tier 0 |
 | Migration plan works | Plan only | Tier 0 |
 I have not run this in production, so I claim no Tier 4 or Tier 5 evidence.
 
@@ -89,7 +91,7 @@ Every number above is labeled. [Observed] = measured by me from the fixture or m
 * **Tool**: Claude (Anthropic), used as a coding and design assistant throughout.
 * **What it did**: drafted detect_anomalies.py, ingest.py, load_test.py, cost_model.py, the tests, DESIGN.md and a first draft of this document; looked up current AWS and ClickHouse prices.
 * **What I did**: set up the repo, ran every script on my own machine (all [Observed] numbers are from my runs), reviewed the outputs, and made the final call on what to submit. I caught the checksum mismatch on Windows and the broken diagram on GitHub myself, and checked that every number in the outputs matched this document.
-* **What failed or changed**: (1) my first checksum did not match because Git on Windows converted the fixture to CRLF line endings; fixed with `.gitattributes`. (2) The first ingest draft treated any field called `name` as personal data and erased event names like `viewed_pricing`; caught in testing and narrowed to email, phone, contact and address. (3) The first diagram did not render on GitHub; simplified.
+* **What failed or changed**: (1) my first checksum did not match because Git on Windows converted the fixture to CRLF line endings; fixed with `.gitattributes`. (2) The first ingest draft treated any field called `name` as personal data and erased event names like `viewed_pricing`; caught by Claude while testing and narrowed to email, phone, contact and address. (3) The first diagram did not render on GitHub; simplified.
 * **Known weak spots**: the 10x real-world slowdown and the ClickHouse size are assumptions, not measurements.
 
 ## 6. What breaks it (failure handling)
@@ -104,12 +106,12 @@ Every number above is labeled. [Observed] = measured by me from the fixture or m
 
 ## 7. What stays human
 * **Approving deletion requests** (evt-0017): verifying identity and deleting data cannot be undone, and a forged request could erase a customer's data.
-* **Cut-over and rollback decisions** for each migration stage: they affect 500+ customers' dashboards.
+* **Cut-over and rollback decisions** for each migration stage: they affect 500+ [Assumed] (from brief) customers' dashboards.
 * **Releasing quarantined data** and adding new schema rules: a wrong rule silently corrupts analytics.
 * **Changing bot and PII rules**: false positives hide real customers or leak personal data.
 
 ## Artifact access
-Public repo, no login: https://github.com/abdul-ohab/beat-claude-engineer-004. Needs Python 3.10+.
+Public repo, no login: https://github.com/abdul-ohab/beat-claude-engineer-004. Tested on Python 3.14 [Observed]; no extra packages except pytest for tests.
 ```
 $ python detect_anomalies.py
 $ python ingest.py
