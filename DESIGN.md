@@ -19,7 +19,7 @@ flowchart LR
     VK --> PERS[Personalization API]
 ```
 
-Plain-text version (in case the diagram above does not display):
+### Plain-text version of the diagram
 
 ```
 SDK (unchanged) -> Load balancer -> Collector --(copy during migration)--> Old pipeline
