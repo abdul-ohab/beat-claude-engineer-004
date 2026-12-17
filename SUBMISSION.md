@@ -61,7 +61,7 @@ Reproduce with `python detect_anomalies.py` and `python ingest.py` on data/event
 What I refuse to conclude: 25 lines [Observed] cannot tell me real rates (for example, that 4% of traffic is bots). Thresholds above are starting points to tune on real traffic.
 
 ### Trade-offs and risks
-* **Optimizing for**: no lost events, a safe migration, and a system 2 people [Assumed] (from brief) can run. **Sacrificing**: lowest possible cost, exactly-once end to end (I use at-least-once plus dedupe), and real-time bot detection on the first hits (my gate flags evt-0014 and evt-0015 but not evt-0012 and evt-0013, because a stream cannot know until more hits arrive [Observed] (results/ingest_output.txt)).
+* **Optimizing for**: no lost events, a safe migration, and a system 2 people [Assumed] (from brief) can run. **Sacrificing**: lowest possible cost, exactly-once end to end (I use at-least-once plus dedupe), and real-time bot detection on the first hits (my gate flags evt-0014 and evt-0015 but not evt-0012 and evt-0013, because a stream cannot know until more hits arrive [Observed] (results/ingest_output.txt, reproduce with ingest.py)).
 * **What could go wrong**: ClickHouse Cloud is a third party running on AWS; if "must run on AWS" means AWS-native only, the fallback is self-hosted ClickHouse on EC2 (more ops). A hot tenant can overload one shard; mitigation is to partition by tenant plus visitor. The dedupe window misses retries older than 24 h.
 * **With more time or money**: Managed Flink for richer real-time segments, a tested disaster-recovery region, and per-tenant cost dashboards.
 
